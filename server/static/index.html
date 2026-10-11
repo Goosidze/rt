@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RemoteLab Dashboard</title>
+<style>
+  :root{
+    --bg:#0b0e14; --card:#141a26; --card2:#1a2233; --line:#243047;
+    --txt:#e6ecf5; --dim:#8fa3bf; --acc:#38bdf8; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --term-bg:#0a0d12;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+  header{padding:14px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#101725,#0b0e14);position:sticky;top:0;z-index:5}
+  header .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#38bdf8,#6366f1);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:15px}
+  header h1{font-size:17px;font-weight:700}
+  header .sub{font-size:11px;color:var(--dim)}
+  #statusDot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-left:auto}
+  #statusDot.off{background:var(--err);box-shadow:0 0 8px var(--err)}
+  main{padding:14px;max-width:1200px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h3{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+  .big{font-size:28px;font-weight:800;line-height:1}
+  .big small{font-size:12px;color:var(--dim);font-weight:600}
+  .bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:8px}
+  .bar>div{height:100%;border-radius:6px;background:linear-gradient(90deg,#38bdf8,#6366f1);transition:width .6s}
+  .bar.warn>div{background:linear-gradient(90deg,#fbbf24,#f87171)}
+  canvas{width:100%;height:60px;margin-top:8px;display:block}
+  .meta{font-size:11px;color:var(--dim);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+  .pill{font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+  .pill.ok{color:var(--ok);border-color:var(--ok)} .pill.run{color:var(--warn);border-color:var(--warn)}
+  .pill.err{color:var(--err);border-color:var(--err)}
+  h2.sec{font-size:14px;margin:18px 0 8px;color:var(--acc);display:flex;align-items:center;gap:8px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{color:var(--dim);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  td{padding:7px 8px;border-bottom:1px solid #182236;vertical-align:top;word-break:break-word}
+  tr:hover td{background:#161e2e}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tcard{display:none;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--card2)}
+  .tcard .nm{font-weight:700;margin-bottom:4px}
+  .tcard .cmd{font-size:11px;color:var(--dim);word-break:break-all;margin:4px 0}
+  .term{background:var(--term-bg);border:1px solid #1e293b;border-radius:14px;overflow:hidden}
+  .term-head{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#111827;border-bottom:1px solid #1e293b}
+  .term-head .dots{display:flex;gap:6px}
+  .term-head .dot{width:11px;height:11px;border-radius:50%}
+  .term-head .dot.r{background:#f87171}.term-head .dot.y{background:#fbbf24}.term-head .dot.g{background:#34d399}
+  .term-head span{font-size:12px;color:var(--dim);font-family:Consolas,monospace}
+  .term-head .btn{margin-left:auto;background:transparent;border:1px solid #334155;color:var(--dim);border-radius:6px;padding:2px 10px;font-size:11px;cursor:pointer}
+  #termBody{font-family:Consolas,'Cascadia Mono',monospace;font-size:12.5px;line-height:1.55;padding:12px 14px;height:400px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+  #termBody .ps{color:#7dd3fc} #termBody .out{color:#cbd5e1} #termBody .okl{color:var(--ok)}
+  #termBody .erl{color:var(--err)} #termBody .task{color:#a78bfa} #termBody .ts{color:#475569}
+  .ctrl{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 14px;font-size:13px;cursor:pointer}
+  .ctrl:hover{border-color:var(--acc);background:#1d2a3f}
+  .ctrl.okb{background:#0f2b24;color:var(--ok);border-color:var(--ok)}
+  .ctrl.warnb{background:#2b240f;color:var(--warn);border-color:var(--warn)}
+  input,textarea{font-family:inherit;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:8px 10px;font-size:12px;width:100%}
+  textarea{min-height:72px;resize:vertical}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .foot{color:var(--dim);font-size:11px;text-align:center;padding:18px}
+  @media(max-width:760px){
+    .grid{grid-template-columns:1fr 1fr}
+    .big{font-size:22px}
+    #termBody{height:240px;font-size:11px}
+    table thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tr{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:8px;background:var(--card2)}
+    td{border:0;padding:3px 0}
+    td:nth-child(1)::before{content:'ID · ';color:var(--dim)}
+    td:nth-child(2)::before{content:'имя · ';color:var(--dim)}
+    td:nth-child(3)::before{content:'cmd · ';color:var(--dim)}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">RL</div>
+  <div>
+    <h1>RemoteLab</h1>
+    <div class="sub" id="hostInfo">—</div>
+  </div>
+  <div id="statusDot"></div>
+</header>
+<main>
+  <div class="grid">
+    <div class="card"><h3>CPU</h3><div class="big" id="cpuVal">—<small> %</small></div><div class="bar" id="cpuBar"><div style="width:0%"></div></div><canvas id="cpuChart"></canvas></div>
+    <div class="card"><h3>RAM</h3><div class="big" id="ramVal">—</div><div class="bar warn" id="ramBar"><div style="width:0%"></div></div><canvas id="ramChart"></canvas></div>
+    <div class="card"><h3>GPU</h3><div class="big" id="gpuVal">—<small> %</small></div><div class="meta" id="gpuMeta">nvidia-smi не найден</div><div class="bar" id="gpuBar"><div style="width:0%"></div></div><canvas id="gpuChart"></canvas></div>
+    <div class="card"><h3>Диски</h3><div id="disksBox"><div class="meta">—</div></div></div>
+  </div>
+
+  <h2 class="sec">🎛️ Управление ПК</h2>
+  <div class="card">
+    <div class="row">
+      <button class="ctrl" onclick="doShot()">📸 Скриншот</button>
+      <button class="ctrl" onclick="doSleep()">🌙 Погасить</button>
+      <button class="ctrl" onclick="doVol(-10)">🔉 Громкость -</button>
+      <button class="ctrl" onclick="doVol(10)">🔊 Громкость +</button>
+      <button class="ctrl" onclick="doRun('tasklist /FO TABLE')">📋 Процессы</button>
+      <button class="ctrl" onclick="doRun('ipconfig')">🌐 IP</button>
+      <button class="ctrl" onclick="doStatus()">🔍 Статус</button>
+      <button class="ctrl warnb" onclick="doRestart()">🔄 Перезапустить сервер</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="ctrlCmd" placeholder="своя команда">
+      <button class="ctrl okb" onclick="doRun(document.getElementById('ctrlCmd').value)">▶️ Выполнить</button>
+    </div>
+    <div id="ctrlOut" class="meta" style="white-space:pre-wrap;word-break:break-all">—</div>
+    <img id="shotImg" alt="" style="display:none;width:100%;max-height:420px;object-fit:contain;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:#000">
+  </div>
+
+  <h2 class="sec">💬 Промт агенту</h2>
+  <div class="card">
+    <textarea id="agentPrompt" placeholder="Напиши задание агенту..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="ctrl okb" onclick="sendAgent()">📨 Отправить агенту</button>
+    </div>
+  </div>
+
+  <h2 class="sec">🖥️ Консоль</h2>
+  <div class="term">
+    <div class="term-head">
+      <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+      <span>agent — PowerShell</span>
+      <button class="btn" onclick="clearTerm()">очистить</button>
+    </div>
+    <div id="termBody">— подключение к консоли... —</div>
+  </div>
+
+  <h2 class="sec">📋 Задачи</h2>
+  <div class="card tw">
+    <table>
+      <thead><tr><th>ID</th><th>Имя</th><th>Команда</th><th>Статус</th></tr></thead>
+      <tbody id="tasksBody"><tr><td colspan="4" class="meta">загрузка...</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<div class="foot">RemoteLab · ПК: http://127.0.0.1:8080/?token=… · телефон: тот же URL туннеля</div>
+<script>
+const TOKEN = new URLSearchParams(location.search).get('token') || '';
+const BASE = location.pathname.replace(/\/$/, '');
+function q(p){ const s = p.includes('?') ? '&' : '?'; return BASE + p + (TOKEN ? s + 'token=' + encodeURIComponent(TOKEN) : ''); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtGB(b){ return b ? (b/1073741824).toFixed(1)+' ГБ' : '—'; }
+function fmtVram(mib){
+  if(mib==null || mib==='') return '—';
+  const n=Number(mib);
+  if(!isFinite(n)) return '—';
+  if(n>1048576) return (n/1073741824).toFixed(1)+' ГБ';
+  return (n/1024).toFixed(1)+' ГБ';
+}
+async function parseRes(r){ const t = await r.text(); try { return JSON.parse(t); } catch(e){ throw new Error(t.slice(0,160)); } }
+async function jget(p){ return parseRes(await fetch(q(p))); }
+async function jpost(p,b){ return parseRes(await fetch(q(p),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})})); }
+async function execCmd(cmd,timeout){ return jpost('/exec',{cmd:cmd,timeout:timeout||90}); }
+function out(t){ document.getElementById('ctrlOut').textContent = t; }
+function outH(h){ document.getElementById('ctrlOut').innerHTML = h; }
+
+function spark(id, data, color){
+  const c = document.getElementById(id); if(!c) return;
+  const dpr = window.devicePixelRatio||1, w=c.clientWidth, h=60;
+  c.width=w*dpr; c.height=h*dpr;
+  const ctx=c.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,w,h);
+  if(!data||data.length<2) return;
+  const max=Math.max(...data,1);
+  ctx.beginPath();
+  data.forEach((v,i)=>{ const x=i/(data.length-1)*w, y=h-(v/max)*(h-6)-3; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.strokeStyle=color; ctx.lineWidth=2; ctx.stroke();
+  ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath(); ctx.fillStyle=color+'22'; ctx.fill();
+}
+
+async function loadMetrics(){
+  try{
+    const r = await jget('/metrics'); const L = r.metrics.last;
+    document.getElementById('cpuVal').innerHTML = (L.cpu||0).toFixed(0)+'<small> %</small>';
+    document.getElementById('cpuBar').firstChild.style.width = (L.cpu||0)+'%';
+    spark('cpuChart', r.metrics.history.cpu, '#38bdf8');
+    document.getElementById('ramVal').innerHTML = fmtGB(L.ram.used)+' <small>из '+fmtGB(L.ram.total)+' ('+(L.ram.percent||0)+'%)</small>';
+    document.getElementById('ramBar').firstChild.style.width = (L.ram.percent||0)+'%';
+    spark('ramChart', r.metrics.history.ram, '#fbbf24');
+    if(L.gpu){
+      document.getElementById('gpuVal').innerHTML = L.gpu.util+'<small> %</small>';
+      document.getElementById('gpuMeta').textContent = L.gpu.name+' · VRAM '+fmtVram(L.gpu.mem_used)+' / '+fmtVram(L.gpu.mem_total)+' · '+L.gpu.temp+'°C';
+      document.getElementById('gpuBar').firstChild.style.width = (L.gpu.util||0)+'%';
+      spark('gpuChart', r.metrics.history.gpu, '#34d399');
+    }
+    const db=document.getElementById('disksBox'); db.innerHTML='';
+    (L.disks||[]).forEach(d=>{
+      const row=document.createElement('div');
+      row.innerHTML='<div class="meta">'+d.drive+': '+fmtGB(d.free)+' свободно из '+fmtGB(d.total)+' ('+d.percent+'%)</div><div class="bar"><div style="width:'+d.percent+'%"></div></div>';
+      db.appendChild(row);
+    });
+    document.getElementById('statusDot').className='';
+  }catch(e){ document.getElementById('statusDot').className='off'; }
+}
+
+let prevTask={}, beeped=new Set();
+async function loadTasks(){
+  const tb=document.getElementById('tasksBody');
+  try{
+    const r=await jget('/tasks');
+    const list = (r && r.tasks) ? r.tasks : [];
+    if(!list.length){ tb.innerHTML='<tr><td class="meta">пока нет задач</td></tr>'; return; }
+    tb.innerHTML=list.map(t=>{
+      const st=t.status||'?';
+      const cls=st==='done'?'ok':(st==='running'?'run':'err');
+      return '<tr><td class="meta">'+esc(t.id||'')+'</td><td>'+esc(t.name||'')+'</td><td class="meta">'+esc(t.cmd||'')+'</td><td><span class="pill '+cls+'">'+esc(st)+'</span></td></tr>';
+    }).join('');
+  }catch(e){ tb.innerHTML='<tr><td class="meta">ошибка задач: '+esc(String(e))+'</td></tr>'; }
+}
+
+const termBody=document.getElementById('termBody');
+let logSeen='';
+function paintLog(text){
+  const lines=String(text||'').split(/\r?\n/).filter(Boolean).slice(-200);
+  termBody.innerHTML='';
+  lines.forEach(text=>{
+    let cls='out';
+    if(text.includes('PS ') && text.includes('>')) cls='ps';
+    else if(text.includes('Задача')) cls='task';
+    else if(text.includes('Ошибка')||text.includes('Error')||text.includes('ERR')) cls='erl';
+    else if(text.includes('exit=')||text.includes('Файл')||text.includes('запущен')) cls='okl';
+    const d=document.createElement('div'); d.className=cls; d.textContent=text; termBody.appendChild(d);
+  });
+  termBody.scrollTop=termBody.scrollHeight;
+}
+async function pollConsole(){
+  try{
+    const d=await execCmd('powershell -NoProfile -Command "$a=@(Get-Content -EA SilentlyContinue C:\\Users\\georg\\Desktop\\RemoteLab\\server\\server.log -Tail 60); $b=@(Get-Content -EA SilentlyContinue C:\\RemoteLab_work\\ffnfull_g1.log -Tail 15); $c=@(Get-Content -EA SilentlyContinue C:\\RemoteLab_work\\ffnfull_v3.log -Tail 8); ($a+$b+$c) -join [Environment]::NewLine"',15);
+    const text=(d && d.stdout)||'';
+    if(text && text!==logSeen){ logSeen=text; paintLog(text); }
+  }catch(e){
+    termBody.textContent='консоль: '+e;
+  }
+}
+function connectConsole(){ termBody.textContent='— консоль (опрос лога) —'; pollConsole(); }
+function clearTerm(){ termBody.innerHTML=''; logSeen=''; }
+
+async function doRun(cmd){ if(!cmd) return; out('> '+cmd); try{ const d=await execCmd(cmd,120); out((d.stdout||'')+(d.stderr?'\nERR: '+d.stderr:'')); }catch(e){ out('ERR: '+e); } }
+async function doStatus(){ try{ out(JSON.stringify(await jget('/ping'),null,2)); }catch(e){ out('ERR: '+e); } }
+async function doRestart(){
+  if(!confirm('Перезапустить сервер? Туннель сменит URL.')) return;
+  out('перезапуск через 3 сек...');
+  try{
+    await jpost('/task',{name:'restart',cmd:'powershell -NoProfile -File C:\\RemoteLab_work\\restart.ps1',cwd:'C:/Users/georg/Desktop/RemoteLab/server'});
+    out('watcher/скрипт поднимает сервер. пришли новый URL из окна.');
+  }catch(e){ out('ERR: '+e); }
+}
+async function doShot(){
+  out('...скриншот...');
+  try{
+    await execCmd('powershell -NoProfile -ExecutionPolicy Bypass -File C:\\RemoteLab_work\\shot.ps1',40);
+    const r = await fetch(q('/download?path=C:/RemoteLab_work/screenshot.png')+'&t='+Date.now());
+    if(!r.ok) throw new Error('download '+r.status); const blob = await r.blob(); if(blob.size<200) throw new Error('пустой кадр '+blob.size+' байт');
+    const img = document.getElementById('shotImg');
+    if(img._url) URL.revokeObjectURL(img._url);
+    img._url = URL.createObjectURL(blob);
+    img.src = img._url;
+    img.style.display = 'block';
+    out('скриншот');
+  }catch(e){ out('ERR: '+e); }
+}
+async function doSleep(){
+  const ps = "Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class M{[DllImport(\"user32.dll\")]public static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}'; [M]::SendMessage([IntPtr]0xffff,0x0112,[IntPtr]0xF170,[IntPtr]2)";
+  try{ await execCmd('powershell -NoProfile -Command '+JSON.stringify(ps),20); out('монитор выкл'); }catch(e){ out('ERR: '+e); }
+}
+async function doVol(delta){
+  out(delta>=0 ? '...громкость +' : '...громкость -');
+  try{
+    const d=await execCmd('powershell -NoProfile -ExecutionPolicy Bypass -File C:\\RemoteLab_work\\vol.ps1 -Delta '+delta,40);
+    out(((d.stdout||'')+(d.stderr?'\n'+d.stderr:'')).trim());
+  }catch(e){ out('ERR: '+e); }
+}
+async function sendAgent(){
+  const text=(document.getElementById('agentPrompt').value||'').trim(); if(!text) return;
+  out('...отправляю агенту...');
+  try{
+    const payload=JSON.stringify({t:Date.now(),text:text});
+    const b64=btoa(unescape(encodeURIComponent(payload)));
+    const d=await jpost('/upload',{path:'C:/RemoteLab_work/inbox.txt',data_b64:b64});
+    await jpost('/upload',{path:'C:/RemoteLab_work/inbox_flag.txt',data_b64:btoa('1')});
+    out(d.ok?'отправлено агенту — напиши ему в чате, что промт ушёл':'ошибка '+(d.err||''));
+    document.getElementById('agentPrompt').value='';
+  }catch(e){ out('ERR: '+e); }
+}
+async function loadServer(){
+  try{ const r=await jget('/ping'); document.getElementById('hostInfo').textContent='uptime '+Math.floor(r.uptime/60)+' мин · python '+r.python; }catch(e){}
+}
+loadMetrics(); loadTasks(); loadServer(); connectConsole();
+setInterval(loadMetrics,2500); setInterval(loadTasks,4000); setInterval(pollConsole,2500);
+</script>
+</body>
+</html>

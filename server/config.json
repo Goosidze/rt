@@ -1,0 +1,14 @@
+{
+  "port": 8080,
+  "token": "9437",
+  "allow_exec": true,
+  "allow_tasks": true,
+  "work_dir": "C:/RemoteLab_work",
+  "scripts_dir": "<here>/scripts",
+  "output_dir": "C:/Users/georg/Desktop/RemoteLab",
+  "whitelist": [],
+  "project_dir": "C:/Users/georg/Desktop/RemoteLab",
+  "ffmpeg": "ffmpeg",
+  "autostart_tunnel": true,
+  "tunnel_mode": "auto"
+}
